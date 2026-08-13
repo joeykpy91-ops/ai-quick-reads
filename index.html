@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quick Reads — AI on the Go</title>
+
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="theme-color" content="#12161D">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AI Reads">
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+:root{
+  --ink:#12161D;
+  --paper:#1A2029;
+  --paper-raised:#212936;
+  --line:#2C3542;
+  --text:#EDEBE2;
+  --text-dim:#9098A4;
+  --text-faint:#5C6673;
+  --gold:#E8A33D;
+  --coral:#E0685A;
+  --teal:#4FA3A0;
+  --sage:#87BE7E;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--ink);}
+body{
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  color:var(--text);
+  min-height:100vh;
+  min-height:100dvh;
+  background:var(--ink);
+  display:flex;
+  justify-content:center;
+  overscroll-behavior-y:contain;
+}
+.app{
+  width:100%;
+  max-width:460px;
+  min-height:100vh;
+  min-height:100dvh;
+  padding:calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
+  display:flex;
+  flex-direction:column;
+}
+
+.board{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:14px;
+}
+.board .title{
+  font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:19px;
+}
+.board .stat{
+  font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;color:var(--text-faint);
+  text-align:right;letter-spacing:.02em;
+}
+.board .stat b{color:var(--gold);font-weight:500;}
+
+.offline-badge{
+  display:none;
+  align-items:center;gap:6px;
+  font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10px;
+  color:var(--text-faint);letter-spacing:.05em;text-transform:uppercase;
+  margin-bottom:10px;
+}
+.offline-badge.show{display:flex;}
+.offline-badge .led{width:6px;height:6px;border-radius:50%;background:var(--coral);}
+
+.dots{display:flex;gap:4px;margin-bottom:18px;flex-wrap:wrap;}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--line);flex-shrink:0;}
+.dot.read{background:var(--gold);}
+.dot.current{outline:2px solid var(--text-dim);outline-offset:2px;}
+
+.stack{
+  position:relative;
+  flex:1;
+  display:flex;
+  align-items:stretch;
+  touch-action:pan-y;
+  user-select:none;
+}
+.card{
+  width:100%;
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:20px;
+  padding:26px 22px 22px;
+  display:flex;
+  flex-direction:column;
+  position:relative;
+  min-height:420px;
+  box-shadow:0 12px 32px rgba(0,0,0,.28);
+  transition:transform .28s cubic-bezier(.22,.9,.34,1), opacity .22s ease;
+}
+.card::before, .card::after{
+  content:'';position:absolute;top:50%;width:20px;height:20px;
+  background:var(--ink);border-radius:50%;transform:translateY(-50%);
+}
+.card::before{left:-11px;}
+.card::after{right:-11px;}
+
+.card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.line-tag{
+  display:inline-flex;align-items:center;gap:7px;
+  font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--text-dim);
+}
+.line-tag .bullet{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:'Fraunces',Georgia,serif;font-weight:700;font-size:11px;color:#12161D;flex-shrink:0;}
+.readtime{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10.5px;color:var(--text-faint);}
+.new-badge{
+  font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:9px;letter-spacing:.06em;
+  background:var(--coral);color:#2A0E0A;padding:2px 6px;border-radius:8px;margin-left:8px;font-weight:600;
+}
+.today-badge{
+  font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:9px;letter-spacing:.06em;
+  background:var(--gold);color:#1A1305;padding:2px 6px;border-radius:8px;margin-left:8px;font-weight:600;
+}
+.loading-state{
+  flex:1;display:flex;align-items:center;justify-content:center;
+  color:var(--text-faint);font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:12px;
+}
+
+.tldr{
+  font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:22px;line-height:1.3;
+  margin:0 0 14px;
+}
+.body-txt{font-size:14.5px;line-height:1.65;color:var(--text-dim);margin:0 0 14px;flex:0;}
+.why{
+  margin-top:auto;
+  padding-top:14px;border-top:1px dashed var(--line);
+  font-size:13px;color:var(--text-faint);
+}
+.why b{color:var(--gold);font-weight:600;}
+
+.card-actions{display:flex;gap:8px;margin-top:16px;}
+.btn{
+  flex:1;
+  font-family:'Inter',-apple-system,sans-serif;font-weight:600;font-size:13.5px;
+  padding:12px 10px;border-radius:10px;border:1px solid var(--line);
+  background:var(--paper-raised);color:var(--text-dim);cursor:pointer;
+}
+.btn.got-it{border-color:var(--gold);color:var(--gold);}
+.btn.got-it.done{background:var(--gold);color:#1A1305;}
+.btn:active{transform:scale(.97);}
+
+.nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;}
+.nav-btn{
+  background:none;border:1px solid var(--line);color:var(--text-dim);
+  width:44px;height:44px;border-radius:50%;font-size:18px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.nav-btn:hover{border-color:var(--text-dim);color:var(--text);}
+.nav-btn:disabled{opacity:.3;cursor:default;}
+.shuffle{
+  flex:1;text-align:center;
+  font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11.5px;color:var(--text-faint);
+  background:none;border:none;cursor:pointer;padding:10px;letter-spacing:.03em;
+}
+.shuffle:hover{color:var(--gold);}
+
+.swipehint{
+  text-align:center;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10px;color:var(--text-faint);
+  margin-top:10px;letter-spacing:.04em;
+}
+
+.install-banner{
+  display:none;
+  background:var(--paper-raised);border:1px solid var(--line);border-radius:10px;
+  padding:10px 12px;margin-bottom:14px;font-size:12px;color:var(--text-dim);line-height:1.5;
+  position:relative;
+}
+.install-banner.show{display:block;}
+.install-banner b{color:var(--text);}
+.install-banner .close-x{
+  position:absolute;top:6px;right:8px;background:none;border:none;color:var(--text-faint);
+  font-size:14px;cursor:pointer;padding:4px;line-height:1;
+}
+.install-banner .close-x:hover{color:var(--text-dim);}
+
+.done-state{
+  text-align:center;padding:60px 20px;color:var(--text-dim);
+}
+.done-state .big{font-family:'Fraunces',Georgia,serif;font-size:22px;color:var(--text);margin-bottom:8px;}
+.done-state .small{font-size:13px;line-height:1.6;}
+
+@media (prefers-reduced-motion:reduce){*{transition:none !important;}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="board">
+    <div class="title">Quick Reads</div>
+    <div class="stat"><b id="readCount">0</b>/<span id="totalCount">0</span> read</div>
+  </div>
+
+  <div class="offline-badge" id="offlineBadge"><span class="led"></span>offline — running from cache</div>
+  <div class="offline-badge show" id="updatedBadge" style="color:var(--text-faint);"><span class="led" style="background:var(--gold);"></span><span id="updatedText">loading…</span></div>
+
+  <div class="install-banner" id="installBanner">
+    <button class="close-x" id="dismissBanner" aria-label="Dismiss">✕</button>
+    Add this to your home screen for one-tap access: <b>Share → Add to Home Screen</b> (iOS) or <b>menu → Install app</b> (Android/Chrome).
+  </div>
+
+  <div class="dots" id="dots"></div>
+
+  <div class="stack" id="stack">
+    <div class="card" id="card">
+      <div class="card-top">
+        <div class="line-tag"><span class="bullet" id="bullet"></span><span id="catName"></span><span class="new-badge" id="newBadge" style="display:none;">NEW</span><span class="today-badge" id="todayBadge" style="display:none;">★ TODAY</span></div>
+        <div class="readtime" id="readtime"></div>
+      </div>
+      <div class="tldr" id="tldr"></div>
+      <div class="body-txt" id="bodyTxt"></div>
+      <div class="why" id="why"></div>
+      <div class="card-actions">
+        <button class="btn got-it" id="gotItBtn">Got it ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn" id="prevBtn" aria-label="Previous card">‹</button>
+    <button class="shuffle" id="shuffleBtn">✦ surprise me</button>
+    <button class="nav-btn" id="nextBtn" aria-label="Next card">›</button>
+  </div>
+  <div class="swipehint">swipe, or tap the arrows</div>
+
+</div>
+
+<script>
+const CATS = {
+  'Foundations': {color:'var(--gold)', letter:'F'},
+  'Agents & Tools': {color:'var(--coral)', letter:'A'},
+  'Retrieval & Knowledge': {color:'var(--teal)', letter:'R'},
+  'Prompting & Eval': {color:'var(--sage)', letter:'P'}
+};
+
+const STORAGE_KEY = 'aiQuickReadsProgress';
+const LAST_SEEN_KEY = 'aiQuickReadsLastSeen';
+const CONTENT_CACHE_KEY = 'aiQuickReadsContentCache';
+const LAST_CARD_KEY = 'aiQuickReadsLastCardId';
+const LAST_OPEN_DATE_KEY = 'aiQuickReadsLastOpenDate';
+const BANNER_DISMISSED_KEY = 'aiQuickReadsBannerDismissed';
+
+// Built-in default deck — guarantees the app always has something to show,
+// even if content.json can't be reached (local file preview, no host yet, offline
+// with nothing cached). Fetching content.json is an enhancement on top of this,
+// not a requirement.
+const FALLBACK_CONTENT = {"updated":"2026-08-10","cards":[
+  {"id":"attention","cat":"Foundations","time":"40 sec","added":"2026-08-10",
+   "tldr":"Attention is how a model figures out which words actually matter to which.",
+   "body":"When a model reads a sentence, every word quietly asks every other word: \"how relevant are you to me right now?\" Strong connections light up, weak ones fade into the background. That's the whole trick behind \"attention\" — it's what lets a model realize \"it\" refers to \"the dog,\" three words back, without reading in strict order like older models had to.",
+   "why":"<b>Why it matters:</b> This one idea (from a 2017 paper literally titled \"Attention Is All You Need\") is the reason modern models can hold long, coherent conversations at all."},
+  {"id":"tokens-context","cat":"Foundations","time":"35 sec","added":"2026-08-10",
+   "tldr":"Models don't read words — they read tokens, and they can only hold so many at once.",
+   "body":"A token is a chunk of text, sometimes a whole word, sometimes just a few letters. \"Chatting\" might be one token or two (\"chat\" + \"ting\"). The \"context window\" is how many tokens the model can look at simultaneously — think of it as a whiteboard of fixed size. Once it's full, the oldest stuff has to get erased to make room for new writing.",
+   "why":"<b>Why it matters:</b> Long documents, long conversations, and long agent chains all eventually run into this whiteboard limit — it's the single biggest constraint in how these systems are designed."},
+  {"id":"embeddings","cat":"Foundations","time":"40 sec","added":"2026-08-10",
+   "tldr":"Embeddings turn ideas into numbers so a machine can measure how similar they are.",
+   "body":"Take any word, sentence, or image and a model can convert it into a long list of numbers — a point in space. Words with similar meaning end up near each other: \"king\" and \"queen\" are close neighbors, \"banana\" is off in a completely different neighborhood. Distance between points becomes a stand-in for \"how related are these ideas.\"",
+   "why":"<b>Why it matters:</b> This is the math underneath search, recommendations, and \"find me something like this\" — basically anywhere an AI needs to judge similarity."},
+  {"id":"tool-use","cat":"Agents & Tools","time":"35 sec","added":"2026-08-10",
+   "tldr":"Tool use means giving a model buttons to press, not just words to say.",
+   "body":"On its own, a model can only generate text. Tool use (aka function calling) lets it say \"I need to check the weather\" and actually trigger a real API call, get a real answer back, and use that to keep going. It's the difference between an assistant who guesses your prescription refill date and one who actually calls the pharmacy.",
+   "why":"<b>Why it matters:</b> Every agent that books, searches, codes, or emails on your behalf is built on this one capability."},
+  {"id":"mcp","cat":"Agents & Tools","time":"40 sec","added":"2026-08-10",
+   "tldr":"MCP is basically a USB-C port for AI tools.",
+   "body":"Before MCP (Model Context Protocol), every AI app that wanted to connect to, say, Slack or Google Drive had to build its own custom, one-off integration. MCP defines one shared way for a model to discover and call outside tools — so a tool built for one AI app can plug into any other MCP-compatible one, no custom adapter required.",
+   "why":"<b>Why it matters:</b> It's a big part of why the \"AI that can actually use your apps\" ecosystem has grown so fast lately — the wiring got standardized."},
+  {"id":"multi-agent","cat":"Agents & Tools","time":"40 sec","added":"2026-08-10",
+   "tldr":"Multi-agent orchestration is a small AI team instead of one AI doing everything.",
+   "body":"Rather than asking one model to research, write, edit, and fact-check all at once, you split the job: a researcher agent gathers material, a writer drafts, an editor polishes, a critic checks the work. Each agent gets a narrower job and often does it better than a generalist trying to juggle all four at once — like a newsroom instead of a solo blogger.",
+   "why":"<b>Why it matters:</b> This is how most serious agent systems get reliability up without needing a smarter model."},
+  {"id":"agent-memory","cat":"Agents & Tools","time":"35 sec","added":"2026-08-10",
+   "tldr":"Agent memory is the difference between a sticky note and a filing cabinet.",
+   "body":"Short-term memory is whatever's in the current context window — it disappears when the conversation ends, like a sticky note. Long-term memory is something saved outside that window — a database, a file, a vector store — that gets pulled back in later. Good agents mix both: fast, disposable notes for right now, and a real filing system for anything that should survive past this session.",
+   "why":"<b>Why it matters:</b> Without persistent memory, every agent starts from zero every time — which is exactly the problem systems like this are built to solve."},
+  {"id":"rag","cat":"Retrieval & Knowledge","time":"40 sec","added":"2026-08-10",
+   "tldr":"RAG is an open-book exam instead of relying on memory alone.",
+   "body":"Retrieval-Augmented Generation means the model doesn't just answer from what it memorized during training — it first goes and looks something up (a document, a database, your notes) and then writes its answer using what it just found. Closed-book vs. open-book is the cleanest way to think about it.",
+   "why":"<b>Why it matters:</b> It's the main way to get an AI to answer accurately about things that happened after training, or about your own private information."},
+  {"id":"vector-db","cat":"Retrieval & Knowledge","time":"35 sec","added":"2026-08-10",
+   "tldr":"Vector databases search by meaning, not by matching exact words.",
+   "body":"A normal search engine looks for the words you typed. A vector database compares embeddings (see: Foundations) and finds things that are close in meaning even if barely any words match — like asking a librarian for \"something that feels like this book\" instead of reciting the title.",
+   "why":"<b>Why it matters:</b> This is the engine that makes RAG possible — it's how the \"lookup\" step actually finds the right material."},
+  {"id":"chunking","cat":"Retrieval & Knowledge","time":"35 sec","added":"2026-08-10",
+   "tldr":"Chunking is slicing a document before an AI can search it well.",
+   "body":"You can't hand a whole 300-page book to a retrieval system as one block — it has to be cut into smaller pieces first, so the system can find and return just the relevant slice. Cut chunks too small and you lose context; too large and you drown the model in irrelevant text. Right-sizing the slices is its own small art form.",
+   "why":"<b>Why it matters:</b> Bad chunking is one of the most common, and most fixable, reasons a RAG system gives mediocre answers."},
+  {"id":"prompt-engineering","cat":"Prompting & Eval","time":"35 sec","added":"2026-08-10",
+   "tldr":"The words you choose shape the answer you get — badly enough to be its own skill.",
+   "body":"Prompt engineering is the practice of writing instructions that reliably get the output you actually want: giving examples, specifying format, breaking a task into steps, being explicit about what \"good\" looks like. It's less about magic phrases and more about clear communication, the same skill that makes a good manager's instructions easy to follow.",
+   "why":"<b>Why it matters:</b> It's usually the cheapest, fastest lever for improving an AI system — often more effective than switching to a bigger model."},
+  {"id":"evals","cat":"Prompting & Eval","time":"40 sec","added":"2026-08-10",
+   "tldr":"Evals are how you know a model actually got better, instead of just feeling like it did.",
+   "body":"An eval is a structured test set: a batch of representative questions or tasks with a way to score the answers, run consistently before and after a change. Without one, \"I tweaked the prompt and it seems better\" is just a guess — evals turn that guess into a number you can trust.",
+   "why":"<b>Why it matters:</b> Any serious AI product work eventually needs this, or you're optimizing blind."},
+  {"id":"finetuning","cat":"Prompting & Eval","time":"35 sec","added":"2026-08-10",
+   "tldr":"Fine-tuning teaches a model permanently; prompting tells it clearly, every time.",
+   "body":"Fine-tuning retrains the model itself on examples of what you want, baking the behavior in. Prompting just gives clear instructions in the moment, with no retraining involved. Prompting is faster and cheaper to iterate on; fine-tuning is more durable but costs more time and data to do well.",
+   "why":"<b>Why it matters:</b> Most people should exhaust good prompting before reaching for fine-tuning — it solves more problems than it gets credit for."},
+  {"id":"hallucination","cat":"Foundations","time":"35 sec","added":"2026-08-10",
+   "tldr":"Hallucination is a wrong answer said with total confidence.",
+   "body":"A model generates the next most statistically plausible words, not necessarily fact-checked ones. Most of the time those two things line up. When they don't, you get a fluent, confident, completely made-up citation or fact — the model isn't \"lying,\" it genuinely has no separate fact-checking step unless one is built in.",
+   "why":"<b>Why it matters:</b> It's the core reason retrieval, citations, and evals all exist — they're ways of catching this failure mode before a person does."},
+  {"id":"temperature","cat":"Prompting & Eval","time":"30 sec","added":"2026-08-10",
+   "tldr":"Temperature is the dial between \"safe\" and \"adventurous\" word choices.",
+   "body":"At low temperature, a model plays it safe, picking the single most likely next word almost every time — consistent, a little predictable. Turn it up and it starts taking riskier, more varied choices — more creative, also more prone to going off the rails. Zero is basically \"same answer every time\"; higher gets you variety.",
+   "why":"<b>Why it matters:</b> Useful knob when an output feels too robotic (turn it up) or too erratic (turn it down)."},
+  {"id":"context-engineering","cat":"Agents & Tools","time":"40 sec","added":"2026-08-10",
+   "tldr":"Context engineering is deciding exactly what to hand the model — since more isn't always better.",
+   "body":"It's tempting to just stuff everything possibly relevant into the prompt \"to be safe.\" In practice, too much irrelevant context buries the useful parts and can actively hurt answer quality. Context engineering is the discipline of curating — the right documents, the right memory, the right tool results — instead of dumping everything and hoping.",
+   "why":"<b>Why it matters:</b> As context windows get bigger, this skill matters more, not less — bigger whiteboards just mean more places for the important note to get lost."}
+]};
+
+let CARDS = [];
+let progress = {};
+let lastSeenUpdate = null;
+let idx = 0;
+let initialPositionSet = false;
+let todaysPickId = null;
+
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+// On the first content load of this session: figure out where to open.
+// Same day as last visit -> resume exactly where you left off.
+// New day -> land on a deterministic "today's pick", preferring unread cards,
+// so opening the app feels like a fresh little thing rather than a static list.
+function determineStartIndex(){
+  let lastOpenDate = null, lastCardId = null;
+  try{
+    lastOpenDate = localStorage.getItem(LAST_OPEN_DATE_KEY);
+    lastCardId = localStorage.getItem(LAST_CARD_KEY);
+  }catch(e){}
+
+  const today = todayStr();
+  const isNewDay = lastOpenDate !== today;
+
+  if(isNewDay){
+    const unreadIdxs = CARDS.map((c,i)=>i).filter(i=>!progress[CARDS[i].id]);
+    const pool = unreadIdxs.length ? unreadIdxs : CARDS.map((_,i)=>i);
+    const dateNum = parseInt(today.replace(/-/g,''), 10);
+    idx = pool[dateNum % pool.length];
+    todaysPickId = CARDS[idx] ? CARDS[idx].id : null;
+  }else if(lastCardId){
+    const found = CARDS.findIndex(c=>c.id===lastCardId);
+    idx = found >= 0 ? found : 0;
+  }
+
+  try{ localStorage.setItem(LAST_OPEN_DATE_KEY, today); }catch(e){}
+  saveLastPosition();
+}
+
+function saveLastPosition(){
+  const c = CARDS[idx];
+  if(!c) return;
+  try{ localStorage.setItem(LAST_CARD_KEY, c.id); }catch(e){}
+}
+
+function updateAppBadge(){
+  if(!('setAppBadge' in navigator)) return;
+  const unread = CARDS.length - CARDS.filter(c=>progress[c.id]).length;
+  try{
+    if(unread > 0) navigator.setAppBadge(unread).catch(()=>{});
+    else navigator.clearAppBadge().catch(()=>{});
+  }catch(e){}
+}
+
+function loadProgress(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    progress = raw ? JSON.parse(raw) : {};
+  }catch(e){ progress = {}; }
+  try{
+    lastSeenUpdate = localStorage.getItem(LAST_SEEN_KEY);
+  }catch(e){ lastSeenUpdate = null; }
+}
+function saveProgress(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); }
+  catch(e){ /* storage unavailable — progress just won't persist this session */ }
+}
+
+async function loadContent(){
+  // 1. show cached content instantly if we have it, so there's no blank wait
+  let cached = null;
+  try{
+    const raw = localStorage.getItem(CONTENT_CACHE_KEY);
+    cached = raw ? JSON.parse(raw) : null;
+  }catch(e){ cached = null; }
+
+  if(cached && cached.cards && cached.cards.length){
+    applyContent(cached);
+  }else{
+    // nothing cached yet (first-ever open, or opened locally with no network) —
+    // show the built-in deck right away rather than sitting on a loading screen
+    applyContent(FALLBACK_CONTENT);
+  }
+
+  // 2. try to fetch a possibly-newer content.json in the background.
+  // If this succeeds, great — updated cards. If it fails (offline, opened as a
+  // local file, not hosted yet), the app already has something to show above.
+  try{
+    const res = await fetch('./content.json', {cache:'no-store'});
+    if(res.ok){
+      const fresh = await res.json();
+      if(fresh && fresh.cards && fresh.cards.length){
+        const isNewer = !cached || fresh.updated !== cached.updated;
+        applyContent(fresh);
+        try{ localStorage.setItem(CONTENT_CACHE_KEY, JSON.stringify(fresh)); }catch(e){}
+        if(isNewer) markSeenLater(fresh.updated);
+      }
+    }
+  }catch(e){
+    // offline, no host yet, or opened as a local file — fine, fallback/cache already applied
+  }
+}
+
+function applyContent(data){
+  CARDS = data.cards;
+  if(idx >= CARDS.length) idx = 0;
+  if(!initialPositionSet){
+    determineStartIndex();
+    initialPositionSet = true;
+  }
+  const d = data.updated ? new Date(data.updated) : null;
+  const dateStr = d ? d.toLocaleDateString(undefined,{month:'short',day:'numeric'}) : '';
+  document.getElementById('updatedText').textContent = dateStr ? `updated ${dateStr}` : 'ready';
+  renderCard();
+  updateAppBadge();
+}
+
+// mark "seen" only after the card has actually been displayed once, so the
+// NEW badge has a chance to show before it's cleared on the next load
+function markSeenLater(updated){
+  setTimeout(()=>{
+    try{ localStorage.setItem(LAST_SEEN_KEY, updated); }catch(e){}
+    lastSeenUpdate = updated;
+  }, 4000);
+}
+
+function renderDots(){
+  const el = document.getElementById('dots');
+  el.innerHTML = CARDS.map((c,i)=>{
+    const cls = ['dot'];
+    if(progress[c.id]) cls.push('read');
+    if(i===idx) cls.push('current');
+    return `<div class="${cls.join(' ')}"></div>`;
+  }).join('');
+}
+
+function renderStats(){
+  const readCount = CARDS.filter(c=>progress[c.id]).length;
+  document.getElementById('readCount').textContent = readCount;
+  document.getElementById('totalCount').textContent = CARDS.length;
+}
+
+function renderCard(){
+  if(!CARDS.length) return;
+  const c = CARDS[idx];
+  const meta = CATS[c.cat] || {color:'var(--text-dim)', letter:'?'};
+  document.getElementById('bullet').style.background = meta.color;
+  document.getElementById('bullet').textContent = meta.letter;
+  document.getElementById('catName').textContent = c.cat;
+  document.getElementById('readtime').textContent = '~' + c.time + ' read';
+  document.getElementById('tldr').textContent = c.tldr;
+  document.getElementById('bodyTxt').textContent = c.body;
+  document.getElementById('why').innerHTML = c.why;
+
+  const isNew = c.added && lastSeenUpdate && c.added > lastSeenUpdate;
+  document.getElementById('newBadge').style.display = isNew ? 'inline-block' : 'none';
+  document.getElementById('todayBadge').style.display = (c.id === todaysPickId && !progress[c.id]) ? 'inline-block' : 'none';
+
+  const btn = document.getElementById('gotItBtn');
+  btn.classList.toggle('done', !!progress[c.id]);
+
+  document.getElementById('prevBtn').disabled = idx === 0;
+  document.getElementById('nextBtn').disabled = idx === CARDS.length - 1;
+
+  renderDots();
+  renderStats();
+}
+
+function goTo(i, dir){
+  if(i < 0 || i >= CARDS.length) return;
+  const card = document.getElementById('card');
+  card.style.opacity = '0';
+  card.style.transform = `translateX(${dir==='next' ? '-14px' : '14px'})`;
+  setTimeout(()=>{
+    idx = i;
+    renderCard();
+    saveLastPosition();
+    card.style.transform = `translateX(${dir==='next' ? '14px' : '-14px'})`;
+    requestAnimationFrame(()=>{
+      card.style.opacity = '1';
+      card.style.transform = 'translateX(0)';
+    });
+  }, 140);
+}
+
+document.getElementById('nextBtn').addEventListener('click', ()=>goTo(idx+1,'next'));
+document.getElementById('prevBtn').addEventListener('click', ()=>goTo(idx-1,'prev'));
+document.getElementById('shuffleBtn').addEventListener('click', ()=>{
+  if(CARDS.length<2) return;
+  let r;
+  do{ r = Math.floor(Math.random()*CARDS.length); }while(r===idx);
+  goTo(r, Math.random()>0.5?'next':'prev');
+});
+document.getElementById('gotItBtn').addEventListener('click', ()=>{
+  const c = CARDS[idx];
+  if(!c) return;
+  progress[c.id] = !progress[c.id];
+  saveProgress();
+  renderCard();
+  updateAppBadge();
+});
+
+let touchStartX = null;
+const stack = document.getElementById('stack');
+stack.addEventListener('touchstart', e=>{ touchStartX = e.touches[0].clientX; }, {passive:true});
+stack.addEventListener('touchend', e=>{
+  if(touchStartX===null) return;
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  if(Math.abs(dx) > 50){
+    if(dx < 0 && idx < CARDS.length-1) goTo(idx+1,'next');
+    else if(dx > 0 && idx > 0) goTo(idx-1,'prev');
+  }
+  touchStartX = null;
+});
+document.addEventListener('keydown', e=>{
+  if(e.key==='ArrowRight') goTo(idx+1,'next');
+  if(e.key==='ArrowLeft') goTo(idx-1,'prev');
+});
+
+// offline indicator
+function updateOnlineStatus(){
+  document.getElementById('offlineBadge').classList.toggle('show', !navigator.onLine);
+}
+window.addEventListener('online', updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+
+// install banner — show if not already running standalone, and not previously dismissed
+function checkStandalone(){
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  let dismissed = false;
+  try{ dismissed = localStorage.getItem(BANNER_DISMISSED_KEY) === '1'; }catch(e){}
+  if(!isStandalone && !dismissed){
+    document.getElementById('installBanner').classList.add('show');
+  }
+}
+document.getElementById('dismissBanner').addEventListener('click', ()=>{
+  document.getElementById('installBanner').classList.remove('show');
+  try{ localStorage.setItem(BANNER_DISMISSED_KEY, '1'); }catch(e){}
+});
+
+// register service worker for offline support (only works when served over http/https)
+if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  });
+}
+
+loadProgress();
+updateOnlineStatus();
+checkStandalone();
+loadContent();
+</script>
+</body>
+</html>

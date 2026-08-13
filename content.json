@@ -1,0 +1,84 @@
+{
+  "updated": "2026-08-10",
+  "cards": [
+    {"id":"attention", "cat":"Foundations", "time":"40 sec", "added":"2026-08-10",
+     "tldr":"Attention is how a model figures out which words actually matter to which.",
+     "body":"When a model reads a sentence, every word quietly asks every other word: \"how relevant are you to me right now?\" Strong connections light up, weak ones fade into the background. That's the whole trick behind \"attention\" — it's what lets a model realize \"it\" refers to \"the dog,\" three words back, without reading in strict order like older models had to.",
+     "why":"<b>Why it matters:</b> This one idea (from a 2017 paper literally titled \"Attention Is All You Need\") is the reason modern models can hold long, coherent conversations at all."},
+
+    {"id":"tokens-context", "cat":"Foundations", "time":"35 sec", "added":"2026-08-10",
+     "tldr":"Models don't read words — they read tokens, and they can only hold so many at once.",
+     "body":"A token is a chunk of text, sometimes a whole word, sometimes just a few letters. \"Chatting\" might be one token or two (\"chat\" + \"ting\"). The \"context window\" is how many tokens the model can look at simultaneously — think of it as a whiteboard of fixed size. Once it's full, the oldest stuff has to get erased to make room for new writing.",
+     "why":"<b>Why it matters:</b> Long documents, long conversations, and long agent chains all eventually run into this whiteboard limit — it's the single biggest constraint in how these systems are designed."},
+
+    {"id":"embeddings", "cat":"Foundations", "time":"40 sec", "added":"2026-08-10",
+     "tldr":"Embeddings turn ideas into numbers so a machine can measure how similar they are.",
+     "body":"Take any word, sentence, or image and a model can convert it into a long list of numbers — a point in space. Words with similar meaning end up near each other: \"king\" and \"queen\" are close neighbors, \"banana\" is off in a completely different neighborhood. Distance between points becomes a stand-in for \"how related are these ideas.\"",
+     "why":"<b>Why it matters:</b> This is the math underneath search, recommendations, and \"find me something like this\" — basically anywhere an AI needs to judge similarity."},
+
+    {"id":"tool-use", "cat":"Agents & Tools", "time":"35 sec", "added":"2026-08-10",
+     "tldr":"Tool use means giving a model buttons to press, not just words to say.",
+     "body":"On its own, a model can only generate text. Tool use (aka function calling) lets it say \"I need to check the weather\" and actually trigger a real API call, get a real answer back, and use that to keep going. It's the difference between an assistant who guesses your prescription refill date and one who actually calls the pharmacy.",
+     "why":"<b>Why it matters:</b> Every agent that books, searches, codes, or emails on your behalf is built on this one capability."},
+
+    {"id":"mcp", "cat":"Agents & Tools", "time":"40 sec", "added":"2026-08-10",
+     "tldr":"MCP is basically a USB-C port for AI tools.",
+     "body":"Before MCP (Model Context Protocol), every AI app that wanted to connect to, say, Slack or Google Drive had to build its own custom, one-off integration. MCP defines one shared way for a model to discover and call outside tools — so a tool built for one AI app can plug into any other MCP-compatible one, no custom adapter required.",
+     "why":"<b>Why it matters:</b> It's a big part of why the \"AI that can actually use your apps\" ecosystem has grown so fast lately — the wiring got standardized."},
+
+    {"id":"multi-agent", "cat":"Agents & Tools", "time":"40 sec", "added":"2026-08-10",
+     "tldr":"Multi-agent orchestration is a small AI team instead of one AI doing everything.",
+     "body":"Rather than asking one model to research, write, edit, and fact-check all at once, you split the job: a researcher agent gathers material, a writer drafts, an editor polishes, a critic checks the work. Each agent gets a narrower job and often does it better than a generalist trying to juggle all four at once — like a newsroom instead of a solo blogger.",
+     "why":"<b>Why it matters:</b> This is how most serious agent systems get reliability up without needing a smarter model."},
+
+    {"id":"agent-memory", "cat":"Agents & Tools", "time":"35 sec", "added":"2026-08-10",
+     "tldr":"Agent memory is the difference between a sticky note and a filing cabinet.",
+     "body":"Short-term memory is whatever's in the current context window — it disappears when the conversation ends, like a sticky note. Long-term memory is something saved outside that window — a database, a file, a vector store — that gets pulled back in later. Good agents mix both: fast, disposable notes for right now, and a real filing system for anything that should survive past this session.",
+     "why":"<b>Why it matters:</b> Without persistent memory, every agent starts from zero every time — which is exactly the problem systems like this are built to solve."},
+
+    {"id":"rag", "cat":"Retrieval & Knowledge", "time":"40 sec", "added":"2026-08-10",
+     "tldr":"RAG is an open-book exam instead of relying on memory alone.",
+     "body":"Retrieval-Augmented Generation means the model doesn't just answer from what it memorized during training — it first goes and looks something up (a document, a database, your notes) and then writes its answer using what it just found. Closed-book vs. open-book is the cleanest way to think about it.",
+     "why":"<b>Why it matters:</b> It's the main way to get an AI to answer accurately about things that happened after training, or about your own private information."},
+
+    {"id":"vector-db", "cat":"Retrieval & Knowledge", "time":"35 sec", "added":"2026-08-10",
+     "tldr":"Vector databases search by meaning, not by matching exact words.",
+     "body":"A normal search engine looks for the words you typed. A vector database compares embeddings (see: Foundations) and finds things that are close in meaning even if barely any words match — like asking a librarian for \"something that feels like this book\" instead of reciting the title.",
+     "why":"<b>Why it matters:</b> This is the engine that makes RAG possible — it's how the \"lookup\" step actually finds the right material."},
+
+    {"id":"chunking", "cat":"Retrieval & Knowledge", "time":"35 sec", "added":"2026-08-10",
+     "tldr":"Chunking is slicing a document before an AI can search it well.",
+     "body":"You can't hand a whole 300-page book to a retrieval system as one block — it has to be cut into smaller pieces first, so the system can find and return just the relevant slice. Cut chunks too small and you lose context; too large and you drown the model in irrelevant text. Right-sizing the slices is its own small art form.",
+     "why":"<b>Why it matters:</b> Bad chunking is one of the most common, and most fixable, reasons a RAG system gives mediocre answers."},
+
+    {"id":"prompt-engineering", "cat":"Prompting & Eval", "time":"35 sec", "added":"2026-08-10",
+     "tldr":"The words you choose shape the answer you get — badly enough to be its own skill.",
+     "body":"Prompt engineering is the practice of writing instructions that reliably get the output you actually want: giving examples, specifying format, breaking a task into steps, being explicit about what \"good\" looks like. It's less about magic phrases and more about clear communication, the same skill that makes a good manager's instructions easy to follow.",
+     "why":"<b>Why it matters:</b> It's usually the cheapest, fastest lever for improving an AI system — often more effective than switching to a bigger model."},
+
+    {"id":"evals", "cat":"Prompting & Eval", "time":"40 sec", "added":"2026-08-10",
+     "tldr":"Evals are how you know a model actually got better, instead of just feeling like it did.",
+     "body":"An eval is a structured test set: a batch of representative questions or tasks with a way to score the answers, run consistently before and after a change. Without one, \"I tweaked the prompt and it seems better\" is just a guess — evals turn that guess into a number you can trust.",
+     "why":"<b>Why it matters:</b> Any serious AI product work eventually needs this, or you're optimizing blind."},
+
+    {"id":"finetuning", "cat":"Prompting & Eval", "time":"35 sec", "added":"2026-08-10",
+     "tldr":"Fine-tuning teaches a model permanently; prompting tells it clearly, every time.",
+     "body":"Fine-tuning retrains the model itself on examples of what you want, baking the behavior in. Prompting just gives clear instructions in the moment, with no retraining involved. Prompting is faster and cheaper to iterate on; fine-tuning is more durable but costs more time and data to do well.",
+     "why":"<b>Why it matters:</b> Most people should exhaust good prompting before reaching for fine-tuning — it solves more problems than it gets credit for."},
+
+    {"id":"hallucination", "cat":"Foundations", "time":"35 sec", "added":"2026-08-10",
+     "tldr":"Hallucination is a wrong answer said with total confidence.",
+     "body":"A model generates the next most statistically plausible words, not necessarily fact-checked ones. Most of the time those two things line up. When they don't, you get a fluent, confident, completely made-up citation or fact — the model isn't \"lying,\" it genuinely has no separate fact-checking step unless one is built in.",
+     "why":"<b>Why it matters:</b> It's the core reason retrieval, citations, and evals all exist — they're ways of catching this failure mode before a person does."},
+
+    {"id":"temperature", "cat":"Prompting & Eval", "time":"30 sec", "added":"2026-08-10",
+     "tldr":"Temperature is the dial between \"safe\" and \"adventurous\" word choices.",
+     "body":"At low temperature, a model plays it safe, picking the single most likely next word almost every time — consistent, a little predictable. Turn it up and it starts taking riskier, more varied choices — more creative, also more prone to going off the rails. Zero is basically \"same answer every time\"; higher gets you variety.",
+     "why":"<b>Why it matters:</b> Useful knob when an output feels too robotic (turn it up) or too erratic (turn it down)."},
+
+    {"id":"context-engineering", "cat":"Agents & Tools", "time":"40 sec", "added":"2026-08-10",
+     "tldr":"Context engineering is deciding exactly what to hand the model — since more isn't always better.",
+     "body":"It's tempting to just stuff everything possibly relevant into the prompt \"to be safe.\" In practice, too much irrelevant context buries the useful parts and can actively hurt answer quality. Context engineering is the discipline of curating — the right documents, the right memory, the right tool results — instead of dumping everything and hoping.",
+     "why":"<b>Why it matters:</b> As context windows get bigger, this skill matters more, not less — bigger whiteboards just mean more places for the important note to get lost."}
+  ]
+}
